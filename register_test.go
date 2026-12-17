@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	keyvalues "github.com/galaco/KeyValues"
+	keyvalues "github.com/galaco/KeyValues/v2"
 )
 
 // writeVPK creates a version 2 vpk holding files, with each file's data stored in the directory tree. A path ending
@@ -137,7 +137,7 @@ func TestCreateFilesystemFromGameInfoDefinitions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	fs, err := CreateFilesystemFromGameInfoDefinitions(root+"/game", &kv, true)
+	fs, err := CreateFilesystemFromGameInfoDefinitions(root+"/game", kv, true)
 	if fs == nil {
 		t.Fatalf("no filesystem created: %v", err)
 	}
@@ -191,5 +191,36 @@ func TestCreateFilesystemFromGameInfoDefinitions(t *testing.T) {
 	fs.RegisterPakFile(testPakFile{dir + "a.txt": "pakfile"})
 	if got := read("a.txt"); got != "pakfile" {
 		t.Errorf("a.txt: got %q, want %q: the pakfile is searched first", got, "pakfile")
+	}
+}
+
+func TestCreateFilesystemFromGameInfoDefinitions_GameInfoBlock(t *testing.T) {
+	root := filepath.ToSlash(t.TempDir())
+	if err := os.MkdirAll(root+"/game", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := keyvalues.NewReader(bytes.NewBufferString(`"gameinfo" { FileSystem { SearchPaths { game |gameinfo_path|. } } }`)).Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gameInfo, err := doc.Find("GameInfo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Both the document and the GameInfo block itself are accepted, whatever the key's case.
+	for name, kv := range map[string]*keyvalues.KeyValue{"document": doc, "block": gameInfo} {
+		t.Run(name, func(t *testing.T) {
+			fs, err := CreateFilesystemFromGameInfoDefinitions(root+"/game", kv, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if paths := fs.EnumerateResourcePaths(); !reflect.DeepEqual(paths, []string{root + "/game"}) {
+				t.Errorf("unexpected search paths %v", paths)
+			}
+		})
+	}
+
+	if _, err := CreateFilesystemFromGameInfoDefinitions(root+"/game", nil, false); err != ErrorInvalidGameInfo {
+		t.Errorf("expected ErrorInvalidGameInfo for nil, got %v", err)
 	}
 }

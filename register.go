@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/galaco/KeyValues"
+	keyvalues "github.com/galaco/KeyValues/v2"
 )
 
 var (
@@ -27,9 +27,13 @@ var (
 // directories are interleaved as listed. Only paths with the "game" path ID, which game content is loaded from, are
 // added. A path ending in "/*" adds each subdirectory and vpk of that directory, in alphabetical order.
 func CreateFilesystemFromGameInfoDefinitions(basePath string, gameInfo *keyvalues.KeyValue, allowInvalidLocations bool) (*FileSystem, error) {
+	if gameInfo == nil {
+		return nil, ErrorInvalidGameInfo
+	}
 	fs := NewFileSystem()
+	// gameInfo may be the GameInfo block, or the document returned by keyvalues.Reader.Read
 	var gameInfoNode *keyvalues.KeyValue
-	if gameInfo.Key() != "GameInfo" {
+	if !strings.EqualFold(gameInfo.Key(), "GameInfo") {
 		gameInfoNode, _ = gameInfo.Find("GameInfo")
 	} else {
 		gameInfoNode = gameInfo
@@ -45,7 +49,7 @@ func CreateFilesystemFromGameInfoDefinitions(basePath string, gameInfo *keyvalue
 	if searchPathsNode == nil {
 		return nil, ErrorInvalidGameInfo
 	}
-	searchPaths, _ := searchPathsNode.Children()
+	searchPaths := searchPathsNode.Children()
 
 	// basePath is the directory holding gameinfo.txt (e.g. cstrike). Relative search paths are relative to the
 	// directory above it, which holds every game directory (e.g. cstrike and hl2).
