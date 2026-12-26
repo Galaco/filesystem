@@ -1,8 +1,6 @@
-[![GoDoc](https://godoc.org/github.com/galaco/filesystem?status.svg)](https://godoc.org/github.com/galaco/filesystem)
+[![Go Reference](https://pkg.go.dev/badge/github.com/galaco/filesystem.svg)](https://pkg.go.dev/github.com/galaco/filesystem)
 [![Go report card](https://goreportcard.com/badge/github.com/galaco/filesystem)](https://goreportcard.com/report/github.com/galaco/filesystem)
-[![GolangCI](https://golangci.com/badges/github.com/galaco/filesystem.svg)](https://golangci.com/r/github.com/galaco/filesystem)
-[![codecov](https://codecov.io/gh/galaco/filesystem/branch/master/graph/badge.svg)](https://codecov.io/gh/galaco/filesystem)
-[![CircleCI](https://circleci.com/gh/galaco/filesystem.svg?style=svg)](https://circleci.com/gh/galaco/filesystem)
+[![Test](https://github.com/galaco/filesystem/actions/workflows/test.yml/badge.svg)](https://github.com/galaco/filesystem/actions/workflows/test.yml)
 
 # Filesystem
 
