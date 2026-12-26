@@ -16,7 +16,8 @@ search priority.
 A filesystem can either be manually defined, or created from a GameInfo.txt-derived KeyValues.
 
 ### Features
-* Supports local directories
+* Supports local directories. File names are matched ignoring case, as on Windows, so mixed-case loose files are
+found on case-sensitive filesystems such as Linux too
 * Supports VPK's
 * Supports BSP Pakfile
 * Respects the Source Engine's search priority since SteamPipe: the pakfile first, then each search path in the

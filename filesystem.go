@@ -107,7 +107,8 @@ func (fs *FileSystem) EnumerateResourcePaths() []string {
 
 // GetFile returns a file from the first place that has it: the pakfile, then each search path in order.
 // File names are relative to the root of each search path; a name that leaves it, such as "../cfg/config.cfg", is
-// never found.
+// never found. File names are matched ignoring case. Loose files in directories are found whatever the case of their
+// names, even on case-sensitive filesystems, as the engine does on Linux.
 func (fs *FileSystem) GetFile(filename string) (io.Reader, error) {
 	searchPath, ok := cleanFilePath(filename)
 	if !ok {
@@ -130,8 +131,8 @@ func (fs *FileSystem) GetFile(filename string) (io.Reader, error) {
 			continue
 		}
 
-		realpath := p.path + "/" + searchPath
-		if info, err := os.Stat(realpath); err != nil || info.IsDir() {
+		realpath, ok := findLooseFile(p.path, searchPath)
+		if !ok {
 			continue
 		}
 		file, err := os.ReadFile(realpath)
