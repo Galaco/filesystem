@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"path"
 	"strings"
 
 	"github.com/galaco/vpk2"
@@ -105,9 +106,13 @@ func (fs *FileSystem) EnumerateResourcePaths() []string {
 }
 
 // GetFile returns a file from the first place that has it: the pakfile, then each search path in order.
+// File names are relative to the root of each search path; a name that leaves it, such as "../cfg/config.cfg", is
+// never found.
 func (fs *FileSystem) GetFile(filename string) (io.Reader, error) {
-	// sanitise file
-	searchPath := NormalisePath(strings.ToLower(filename))
+	searchPath, ok := cleanFilePath(filename)
+	if !ok {
+		return nil, NewFileNotFoundError(filename)
+	}
 
 	// try to read from pakfile first
 	if fs.pakFile != nil {
@@ -126,7 +131,7 @@ func (fs *FileSystem) GetFile(filename string) (io.Reader, error) {
 		}
 
 		realpath := p.path + "/" + searchPath
-		if _, err := os.Stat(realpath); err != nil {
+		if info, err := os.Stat(realpath); err != nil || info.IsDir() {
 			continue
 		}
 		file, err := os.ReadFile(realpath)
@@ -137,4 +142,17 @@ func (fs *FileSystem) GetFile(filename string) (io.Reader, error) {
 	}
 
 	return nil, NewFileNotFoundError(filename)
+}
+
+// cleanFilePath returns a file name in the form it is looked up by: lower case, with forward slashes, and relative
+// to the root of a search path. File names come from game content, such as the materials a map or model uses, so
+// ok is false for a name that would leave the search path, rather than reading files from elsewhere on disk.
+func cleanFilePath(filename string) (cleaned string, ok bool) {
+	cleaned = NormalisePath(strings.ToLower(filename))
+	cleaned = path.Clean(strings.TrimLeft(cleaned, "/"))
+	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.ContainsRune(cleaned, ':') ||
+		strings.ContainsRune(cleaned, 0) {
+		return "", false
+	}
+	return cleaned, true
 }
