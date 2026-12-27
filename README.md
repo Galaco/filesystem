@@ -21,4 +21,22 @@ found on case-sensitive filesystems such as Linux too
 * Respects the Source Engine's search priority since SteamPipe: the pakfile first, then each search path in the
 order it was registered, which is the order gameinfo.txt lists them, vpks and directories alike
 * A ready to use Filesystem can be constructed from GameInfo.txt definitions. Only "game" search paths are added,
-and a path ending in `/*` (such as `custom/*`) adds each of its subdirectories and vpks in alphabetical order
+and a path ending in `/*` (such as `custom/*`) adds each of its subdirectories and vpks in alphabetical order* Finds installed games through Steam, with the `steam` package, so a game can be named instead of located
+
+### Finding games installed with Steam
+The `steam` package finds the Steam installation, reads its library folders (`libraryfolders.vdf`, in both its
+current and older formats) and the manifests of the apps installed in them, and lists the Source engine game
+directories, those holding a `gameinfo.txt`, inside each app. A game can then be found by its directory name or
+Steam app ID:
+```go
+steamDir, err := steam.Find() // the default install folder for this OS; the Windows registry is not read
+if err != nil {
+	log.Fatal(err)
+}
+game, err := steam.FindGame(steamDir, "cstrike") // or "240", Counter-Strike: Source's app ID
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(game.Name, game.Dir) // Counter-Strike Source .../steamapps/common/Counter-Strike Source/cstrike
+```
+`steam.AllGames` lists every installed game directory, for example to offer a choice.
