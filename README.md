@@ -1,6 +1,6 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/galaco/filesystem.svg)](https://pkg.go.dev/github.com/galaco/filesystem)
 [![Go report card](https://goreportcard.com/badge/github.com/galaco/filesystem)](https://goreportcard.com/report/github.com/galaco/filesystem)
-[![Test](https://github.com/galaco/filesystem/actions/workflows/test.yml/badge.svg)](https://github.com/galaco/filesystem/actions/workflows/test.yml)
+[![CI](https://github.com/galaco/filesystem/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/galaco/filesystem/actions/workflows/ci.yml)
 
 # Filesystem
 

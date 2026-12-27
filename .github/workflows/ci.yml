@@ -1,0 +1,75 @@
+# Standard CI for the galaco Source Engine Go libraries. Every library uses the
+# same file; only the steps marked "per repo" differ.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    # Weekly: fuzz for longer, and catch new Go releases and newly published
+    # vulnerabilities even when nothing is pushed.
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Use exactly the Go that setup-go installed, never a toolchain go.mod asks for.
+  GOTOOLCHAIN: local
+  # renovate: datasource=go depName=honnef.co/go/tools
+  STATICCHECK_VERSION: v0.8.2
+  # renovate: datasource=go depName=golang.org/x/vuln
+  GOVULNCHECK_VERSION: v1.11.0
+
+jobs:
+  test:
+    name: Test (${{ matrix.go }} Go)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # minimum: the version in go.mod's go line. stable: the latest release.
+        go: [minimum, stable]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go == 'stable' && 'stable' || '' }}
+          go-version-file: ${{ matrix.go == 'minimum' && 'go.mod' || '' }}
+          cache-dependency-path: go.mod
+      - run: go test -race ./...
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          # oldstable rather than stable: staticcheck needs a release that reads
+          # a new Go's export data, and that can lag a Go release by weeks.
+          go-version: oldstable
+          cache-dependency-path: go.mod
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::Run gofmt -w on these files:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go.mod is tidy
+        run: go mod tidy -diff
+      - run: go vet ./...
+      - name: staticcheck
+        run: go run "honnef.co/go/tools/cmd/staticcheck@${STATICCHECK_VERSION}" ./...
+      - name: govulncheck
+        run: go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./...

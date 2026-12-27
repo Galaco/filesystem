@@ -37,7 +37,7 @@ type InvalidResourcePathCollectionError struct {
 // This list is a pipe-separated(|) string
 func (err InvalidResourcePathCollectionError) Error() string {
 	msg := ""
-	for _,p := range err.paths {
+	for _, p := range err.paths {
 		msg += p + "|"
 	}
 	return strings.Trim(msg, "|")
